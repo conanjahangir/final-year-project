@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Statistics</title>
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- chart.js library for graphs (does all the heavy lifting basically) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<!-- NAVBAR (same across all pages for navigation consistency) -->
+<div class="navbar">
+    <div>Finance Tracker</div>
+    <div>
+        <a href="/home">Home</a>
+        <a href="/budget">Budget</a>
+        <a href="/statistics">Statistics</a>
+        <a href="/logout">Logout</a>
+    </div>
+</div>
+
+<!-- main container for page content -->
+<div class="container">
+
+<h2> Analytics Dashboard</h2>
+
+<!-- TOP SUMMARY SECTION (score + predictions etc) -->
+<div class="dashboard">
+
+<!-- financial score card -->
+<div class="card">
+        <h3>Financial Score</h3>
+
+        <!-- big central score display -->
+        <div class="big-number">{{ score }}/100</div>
+
+        <!-- optional warning if backend sends it -->
+        {% if runout %}
+            <p class="warning"> {{ runout }}</p>
+        {% endif %}
+</div>
+
+
+
+<!-- AI INSIGHTS SECTION (generated tips / suggestions) -->
+<div class="card">
+    <h3>AI Insights</h3>
+
+    <!-- loop through backend-generated insights -->
+    {% for insight in insights %}
+        <div class="insight-item"> {{ insight }}</div>
+    {% endfor %}
+</div>
+
+<!-- FILTER SECTION (date range filter for analytics) -->
+<div class="card">
+    <h3>Filters</h3>
+
+    <!-- sends GET request so URL updates with filters -->
+    <form method="GET" action="/statistics">
+        <input type="date" name="start" value="{{ request.args.get('start') }}">
+        <input type="date" name="end" value="{{ request.args.get('end') }}">
+        <button type="submit">Apply Filters</button>
+    </form>
+</div>
+
+<!-- CHARTS SECTION (visual breakdown of spending data) -->
+<div class="dashboard">
+
+    <!-- PIE CHART (category breakdown) -->
+    <div class="card">
+        <h3>Spending by Category</h3>
+        <canvas id="pieChart"></canvas>
+    </div>
+
+    <!-- LINE CHART (trend over time) -->
+    <div class="card">
+        <h3>Spending Trend</h3>
+        <canvas id="lineChart"></canvas>
+    </div>
+
+    <!-- BAR CHART (monthly comparison income vs expenses) -->
+    <div class="card">
+        <h3>Monthly Overview</h3>
+        <canvas id="barChart"></canvas>
+    </div>
+
+</div>
+</div>
+
+<script>
+
+// backend data passed into JS (converted safely to JSON)
+const categories = {{ categories|tojson }};
+const timeline = {{ timeline|tojson }};
+const monthly = {{ monthly|tojson }};
+
+/* PIE CHART (shows spending split by category) */
+new Chart(document.getElementById('pieChart'), {
+    type: 'pie',
+    data: {
+        labels: categories.map(x => x[0]), // category names
+        datasets: [{
+            data: categories.map(x => x[1]) // values per category
+        }]
+    },
+    options: {
+        animation: { duration: 1200 } // just makes it feel smoother
+    }
+});
+
+/* LINE CHART (shows spending over time) */
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: timeline.map(x => x[0]), // dates
+        datasets: [{
+            label: "Spending",
+            data: timeline.map(x => x[1]), // amounts
+            fill: false,
+            tension: 0.3 // slight curve, looks nicer than sharp lines
+        }]
+    }
+});
+
+/* BAR CHART (income vs expenses monthly comparison) */
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: monthly.map(x => x[0]), // months
+        datasets: [
+            {
+                label: "Income",
+                data: monthly.map(x => x[1])
+            },
+            {
+                label: "Expenses",
+                data: monthly.map(x => x[2])
+            }
+        ]
+    }
+});
+
+</script>
+
+</body>
+</html>
